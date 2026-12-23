@@ -8,6 +8,8 @@ jobs:
   release:
     name: Release
     runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     steps:
       - name: Checkout
         uses: actions/checkout@v2
@@ -23,3 +25,38 @@ jobs:
         run: npx semantic-release
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      # semantic-release tags the commit it releases. A release made with GITHUB_TOKEN
+      # doesn't trigger other workflows, so publishing has to be a job in this one.
+      - name: Read the released version
+        id: version
+        run: echo "version=$(git tag --points-at HEAD | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1)" >> "$GITHUB_OUTPUT"
+
+  publish:
+    name: PyPI Upload
+    needs: release
+    if: needs.release.outputs.version != ''
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+
+      - name: Install build tools
+        run: pip install poetry twine
+
+      - name: Set the package version
+        run: cd tictacai && poetry version "${{ needs.release.outputs.version }}"
+
+      - name: Build wheel and source distributions
+        run: make build
+
+      - name: Upload to PyPI via Twine
+        env:
+          TWINE_PASSWORD: ${{ secrets.PYPI_TOKEN }}
+        # --skip-existing lets a re-run of this workflow succeed after a partial upload
+        run: cd tictacai && twine upload --verbose --skip-existing -u '__token__' dist/*
