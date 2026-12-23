@@ -1,0 +1,272 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "tictac-ai: a turn against the minimax player",
+    "locale": "en",
+    "output": "docs/diagrams/game.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/BrianLusina/tictac-ai",
+      "provider": "github",
+      "revision": "5bf52d346c7bcccaadcca725df00800319226f04"
+    },
+    "legend": {
+      "entries": {
+        "dashed": {
+          "label": "repeats until the game is over"
+        }
+      }
+    }
+  },
+  "participants": [
+    {
+      "id": "cli",
+      "type": "frontend",
+      "label": "Console",
+      "sublabel": "front end",
+      "sources": [
+        {
+          "path": "clients/console/cli.py",
+          "line": 7,
+          "label": "main"
+        }
+      ]
+    },
+    {
+      "id": "engine",
+      "type": "backend",
+      "label": "TicTacToe",
+      "sublabel": "game loop",
+      "sources": [
+        {
+          "path": "tictacai/tictacai/game/engine.py",
+          "line": 34,
+          "end_line": 50,
+          "label": "play"
+        }
+      ]
+    },
+    {
+      "id": "renderer",
+      "type": "frontend",
+      "label": "Renderer",
+      "sublabel": "console board",
+      "sources": [
+        {
+          "path": "clients/console/renderers.py",
+          "line": 9,
+          "label": "render"
+        }
+      ]
+    },
+    {
+      "id": "player",
+      "type": "backend",
+      "label": "Minimax player",
+      "sublabel": "computer player",
+      "sources": [
+        {
+          "path": "tictacai/tictacai/game/players.py",
+          "line": 59,
+          "label": "MinimaxComputerPlayer"
+        }
+      ]
+    },
+    {
+      "id": "minimax",
+      "type": "backend",
+      "label": "minimax",
+      "sublabel": "recursive search",
+      "sources": [
+        {
+          "path": "tictacai/tictacai/logic/minimax.py",
+          "line": 98,
+          "label": "minimax"
+        }
+      ]
+    },
+    {
+      "id": "state",
+      "type": "database",
+      "label": "GameState",
+      "sublabel": "immutable",
+      "sources": [
+        {
+          "path": "tictacai/tictacai/logic/models.py",
+          "line": 61,
+          "label": "GameState"
+        }
+      ]
+    }
+  ],
+  "segments": [
+    {
+      "from": 160,
+      "to": 255,
+      "label": "Start and render"
+    },
+    {
+      "from": 265,
+      "to": 521,
+      "label": "Computer's turn"
+    },
+    {
+      "from": 531,
+      "to": 585,
+      "label": "Next round"
+    }
+  ],
+  "messages": [
+    {
+      "id": "play",
+      "from": "cli",
+      "to": "engine",
+      "y": 180,
+      "label": "play(starting_mark)",
+      "variant": "emphasis",
+      "citations": [
+        {
+          "path": "tictacai/tictacai/game/engine.py",
+          "line": 34
+        }
+      ]
+    },
+    {
+      "id": "render",
+      "from": "engine",
+      "to": "renderer",
+      "y": 220,
+      "label": "render(game_state)",
+      "variant": "default",
+      "note": "stop here once game_over",
+      "citations": [
+        {
+          "path": "tictacai/tictacai/game/engine.py",
+          "line": 42,
+          "end_line": 44
+        }
+      ]
+    },
+    {
+      "id": "move",
+      "from": "engine",
+      "to": "player",
+      "y": 290,
+      "label": "make_move(game_state)",
+      "variant": "emphasis",
+      "note": "the player whose mark is current",
+      "citations": [
+        {
+          "path": "tictacai/tictacai/game/engine.py",
+          "line": 45,
+          "end_line": 47
+        }
+      ]
+    },
+    {
+      "id": "best",
+      "from": "player",
+      "to": "minimax",
+      "y": 345,
+      "label": "find_best_move",
+      "variant": "default",
+      "note": "the very first move is random instead",
+      "citations": [
+        {
+          "path": "tictacai/tictacai/game/players.py",
+          "line": 60,
+          "end_line": 64
+        },
+        {
+          "path": "tictacai/tictacai/logic/minimax.py",
+          "line": 44
+        }
+      ]
+    },
+    {
+      "id": "explore",
+      "from": "minimax",
+      "to": "state",
+      "y": 400,
+      "label": "score every possible move",
+      "variant": "default",
+      "citations": [
+        {
+          "path": "tictacai/tictacai/logic/minimax.py",
+          "line": 108,
+          "end_line": 112
+        },
+        {
+          "path": "tictacai/tictacai/logic/models.py",
+          "line": 108
+        }
+      ]
+    },
+    {
+      "id": "score",
+      "from": "state",
+      "to": "minimax",
+      "y": 436,
+      "label": "evaluate_score at game over",
+      "variant": "return",
+      "citations": [
+        {
+          "path": "tictacai/tictacai/logic/models.py",
+          "line": 149
+        }
+      ]
+    },
+    {
+      "id": "chosen",
+      "from": "minimax",
+      "to": "player",
+      "y": 472,
+      "label": "highest-scoring move",
+      "variant": "return"
+    },
+    {
+      "id": "after",
+      "from": "player",
+      "to": "engine",
+      "y": 506,
+      "label": "move.after_state",
+      "variant": "return",
+      "citations": [
+        {
+          "path": "tictacai/tictacai/game/players.py",
+          "line": 20,
+          "end_line": 23
+        }
+      ]
+    },
+    {
+      "id": "again",
+      "from": "engine",
+      "to": "renderer",
+      "y": 556,
+      "label": "render(new state)",
+      "variant": "dashed"
+    }
+  ],
+  "activations": [
+    {
+      "participant": "engine",
+      "from": 180,
+      "to": 556,
+      "type": "backend"
+    },
+    {
+      "participant": "player",
+      "from": 290,
+      "to": 506,
+      "type": "backend"
+    },
+    {
+      "participant": "minimax",
+      "from": 345,
+      "to": 472,
+      "type": "backend"
+    }
+  ]
+}

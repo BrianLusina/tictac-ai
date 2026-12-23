@@ -6,3 +6,7 @@ build
 *.eggs/
 .pytest_cache/
 .coverage
+
+# skills:start
+/.claude/skills/archify
+# skills:end
