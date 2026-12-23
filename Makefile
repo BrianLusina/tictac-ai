@@ -25,3 +25,41 @@ build:
 	cd tictacai && poetry build
 
 all: setup install lint test build
+
+# Architecture diagrams: LikeC4 for structure (docs/architecture/*.c4, exported to PNG) and Archify for request flows
+# (docs/architecture/*.sequence.json, exported to SVG). See docs/architecture/README.md.
+LIKEC4 = npx -y likec4@1.62.0
+SKILLS = npx -y skills@1.12.2
+ARCHIFY = node .claude/skills/archify/bin/archify.mjs
+DIAGRAM_SOURCES = docs/architecture
+DIAGRAM_HASH = docs/diagrams/SOURCES.sha256
+SEQUENCES = $(wildcard $(DIAGRAM_SOURCES)/*.sequence.json)
+
+# Restores the Archify skill pinned in skills-lock.json
+diagrams-tools:
+	$(SKILLS) install --frozen-lockfile --agent claude-code --copy --no-telemetry
+
+# Exports the LikeC4 views to PNGs and the Archify sequences to SVGs in docs/diagrams
+diagrams:
+	$(LIKEC4) validate $(DIAGRAM_SOURCES)
+	$(LIKEC4) export png $(DIAGRAM_SOURCES) -o docs/diagrams --flat
+	cat $(DIAGRAM_SOURCES)/*.c4 | sha256sum | cut -d' ' -f1 > $(DIAGRAM_HASH)
+	@for f in $(SEQUENCES); do \
+		name=$$(basename $$f .sequence.json); \
+		$(ARCHIFY) validate sequence $$f --quality showcase --repo-root . \
+			&& $(ARCHIFY) export-svg sequence $$f docs/diagrams/$$name.svg --theme light --repo-root . \
+			|| exit 1; \
+	done
+
+# Fails if a diagram source is invalid or changed since docs/diagrams was exported
+diagrams-check:
+	$(LIKEC4) validate $(DIAGRAM_SOURCES)
+	@test "$$(cat $(DIAGRAM_SOURCES)/*.c4 | sha256sum | cut -d' ' -f1)" = "$$(cat $(DIAGRAM_HASH))" \
+		|| (echo "docs/architecture changed since docs/diagrams was exported; run 'make diagrams' and commit the result" && exit 1)
+	@tmp=$$(mktemp -d); for f in $(SEQUENCES); do \
+		name=$$(basename $$f .sequence.json); \
+		$(ARCHIFY) validate sequence $$f --quality showcase --repo-root . || exit 1; \
+		$(ARCHIFY) export-svg sequence $$f $$tmp/$$name.svg --theme light --repo-root . > /dev/null || exit 1; \
+		cmp -s $$tmp/$$name.svg docs/diagrams/$$name.svg \
+			|| { echo "$$f changed since docs/diagrams/$$name.svg was exported; run 'make diagrams' and commit the result"; exit 1; }; \
+	done

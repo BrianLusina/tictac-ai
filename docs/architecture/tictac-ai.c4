@@ -1,0 +1,93 @@
+// tictac-ai structure. Exported to docs/diagrams/ by `make diagrams`; see README.md in this folder.
+// Request flows are Archify sequences (docs/architecture/*.sequence.json), not dynamic views here.
+
+specification {
+  element person {
+    style {
+      shape person
+    }
+  }
+  element system
+  element container
+  element component
+  element external {
+    style {
+      color muted
+    }
+  }
+}
+
+model {
+  player = person 'Player' {
+    description 'Plays against a human, a random computer player or the minimax AI'
+  }
+  pypi = external 'PyPI' {
+    description 'Publishes the engine as the tictacai package'
+  }
+
+  tictac = system 'tictac-ai' {
+    description 'A reusable tic-tac-toe engine with three front ends'
+
+    console = container 'Console front end' {
+      technology 'clients/console'
+      description 'Terminal board; choose human, random or minimax for X and O'
+    }
+    window = container 'Window front end' {
+      technology 'clients/window, Tkinter'
+      description 'GUI board against the minimax player'
+    }
+    browser = container 'Browser front end' {
+      technology 'clients/browser, PyScript'
+      description 'Runs in the page; loads the engine from a wheel'
+    }
+
+    engine = container 'Game engine library' {
+      technology 'tictacai'
+
+      game = component 'Game loop' {
+        technology 'game/engine.py, engine_async.py'
+        description 'Renders, asks the current player for a move, repeats until the game is over'
+      }
+      players = component 'Players' {
+        technology 'game/players.py, players_async.py'
+        description 'Random and minimax computer players; front ends add human players'
+      }
+      renderer = component 'Renderer interface' {
+        technology 'game/renderers.py'
+        description 'Each front end implements render(game_state)'
+      }
+      models = component 'Game state' {
+        technology 'logic/models.py, validators.py'
+        description 'Immutable Grid, Move and GameState; winner, tie and possible moves'
+      }
+      minimax = component 'Minimax' {
+        technology 'logic/minimax.py'
+        description 'Full search for sync players; precomputed scores in minimax.json for async'
+      }
+    }
+  }
+
+  player -> tictac.console 'plays'
+  player -> tictac.window 'plays'
+  player -> tictac.browser 'plays'
+  tictac.console -> tictac.engine.game 'TicTacToe'
+  tictac.window -> tictac.engine.game 'TicTacToe'
+  tictac.browser -> tictac.engine.game 'AsyncTicTacToe'
+  tictac.console -> tictac.engine.renderer 'implements'
+  tictac.window -> tictac.engine.renderer 'implements'
+  tictac.browser -> tictac.engine.renderer 'implements'
+  tictac.engine.game -> tictac.engine.players 'make_move'
+  tictac.engine.game -> tictac.engine.renderer 'render'
+  tictac.engine.players -> tictac.engine.minimax 'best move'
+  tictac.engine.players -> tictac.engine.models 'move to'
+  tictac.engine.minimax -> tictac.engine.models 'explores states'
+  tictac.engine -> pypi 'published as tictacai'
+}
+
+views {
+  view index {
+    title 'tictac-ai: engine and front ends'
+    include player, tictac.console, tictac.window, tictac.browser, tictac.engine, tictac.engine.*, pypi
+    autoLayout TopBottom
+  }
+}
