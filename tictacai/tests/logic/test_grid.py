@@ -8,14 +8,15 @@ class ModelsTestCases(unittest.TestCase):
         grid = Grid()
         actual = grid.cells
         expected = 9
-        self.assertTrue(expected, len(actual))
+        self.assertEqual(expected, len(actual))
+        self.assertEqual(expected, grid.empty_count)
 
     def test_grid_contains_a_particular_cell_combination(self):
         """Grid instance should contain a particular cell combination"""
         grid = Grid("XXOXO O  ")
         actual = grid.cells
         expected = "XXOXO O  "
-        self.assertTrue(expected, actual)
+        self.assertEqual(expected, actual)
 
     def test_grid_is_not_created_with_too_few_cells(self):
         """Grid instance should not be created with too few cells"""
