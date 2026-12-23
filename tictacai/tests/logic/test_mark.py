@@ -10,6 +10,10 @@ class ModelsTestCases(unittest.TestCase):
         actual = x_mark.other
         self.assertEqual(expected, actual)
 
+    def test_mark_can_get_other_mark_from_naught(self):
+        """Mark.other property of O is X"""
+        self.assertEqual(Mark.CROSS, Mark.NAUGHT.other)
+
     def test_mark_is_instance_of_str(self):
         """Mark.other property retrieves the other mark from enum"""
         self.assertTrue(isinstance(Mark.CROSS, str))

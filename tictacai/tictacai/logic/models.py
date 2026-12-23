@@ -26,7 +26,7 @@ class Mark(str, enum.Enum):
 
     @property
     def other(self) -> Mark:
-        return Mark.NAUGHT if self is Mark.CROSS else Mark.NAUGHT
+        return Mark.NAUGHT if self is Mark.CROSS else Mark.CROSS
 
 
 @dataclass(frozen=True)
