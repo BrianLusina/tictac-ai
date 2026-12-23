@@ -16,6 +16,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          # Archify sequences cite code at a pinned commit, which a shallow clone doesn't have.
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 22
