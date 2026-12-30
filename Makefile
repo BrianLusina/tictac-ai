@@ -43,7 +43,9 @@ diagrams-tools:
 diagrams:
 	$(LIKEC4) validate $(DIAGRAM_SOURCES)
 	$(LIKEC4) export png $(DIAGRAM_SOURCES) -o docs/diagrams --flat
-	cat $(DIAGRAM_SOURCES)/*.c4 | sha256sum | cut -d' ' -f1 > $(DIAGRAM_HASH)
+	@hash=$$(cat $(DIAGRAM_SOURCES)/*.c4 | shasum -a 256 | cut -d' ' -f1) && test -n "$$hash" \
+		&& echo "$$hash" > $(DIAGRAM_HASH) \
+		|| { echo "could not hash $(DIAGRAM_SOURCES)/*.c4; is shasum installed?"; exit 1; }
 	@for f in $(SEQUENCES); do \
 		name=$$(basename $$f .sequence.json); \
 		$(ARCHIFY) validate sequence $$f --quality showcase --repo-root . \
@@ -54,7 +56,7 @@ diagrams:
 # Fails if a diagram source is invalid or changed since docs/diagrams was exported
 diagrams-check:
 	$(LIKEC4) validate $(DIAGRAM_SOURCES)
-	@test "$$(cat $(DIAGRAM_SOURCES)/*.c4 | sha256sum | cut -d' ' -f1)" = "$$(cat $(DIAGRAM_HASH))" \
+	@test "$$(cat $(DIAGRAM_SOURCES)/*.c4 | shasum -a 256 | cut -d' ' -f1)" = "$$(cat $(DIAGRAM_HASH))" \
 		|| (echo "docs/architecture changed since docs/diagrams was exported; run 'make diagrams' and commit the result" && exit 1)
 	@for view in $$(sed -nE 's/^[[:space:]]*view[[:space:]]+([A-Za-z0-9_]+).*/\1/p' $(DIAGRAM_SOURCES)/*.c4); do \
 		test -f docs/diagrams/$$view.png \
